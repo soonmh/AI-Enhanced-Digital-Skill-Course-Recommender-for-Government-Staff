@@ -45,10 +45,6 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(
             AssessmentSubmitted::class,
-            [GenerateAiInsights::class, 'handle'],
-        );
-        Event::listen(
-            AssessmentSubmitted::class,
             [NotifyHodOfPendingEndorsement::class, 'handle'],
         );
         Event::listen(
@@ -62,6 +58,10 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(
             AssessmentEndorsed::class,
             [InvalidateRecommendationCache::class, 'handle'],
+        );
+        Event::listen(
+            AssessmentEndorsed::class,
+            [GenerateAiInsights::class, 'handle'],
         );
         Event::listen(
             CourseCompleted::class,

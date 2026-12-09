@@ -15,7 +15,7 @@ class PeerComparisonService
 
     public function compare(User $user, Collection $peers, string $locale = 'en'): array
     {
-        $latest = $user->latestAssessmentResponse;
+        $latest = $user->latestEndorsedAssessmentResponse;
 
         if (!$latest) {
             return [
@@ -39,7 +39,7 @@ class PeerComparisonService
                 $field = strtolower($code) . '_score';
                 $userScores[$code] = round(($latest->$field / $config['max_score']) * 100, 1);
 
-                $peerValues = $peers->pluck('latestAssessmentResponse')->filter()
+                $peerValues = $peers->pluck('latestEndorsedAssessmentResponse')->filter()
                     ->map(fn($r) => round(($r->$field / $config['max_score']) * 100, 1))
                     ->filter()
                     ->toArray();
@@ -48,7 +48,7 @@ class PeerComparisonService
                     : 0;
             }
 
-            $allDsri = $peers->pluck('latestAssessmentResponse')->filter()->pluck('dsri')->push($latest->dsri)->sort()->values();
+            $allDsri = $peers->pluck('latestEndorsedAssessmentResponse')->filter()->pluck('dsri')->push($latest->dsri)->sort()->values();
             $total = $allDsri->count();
             if ($total <= 1) {
                 $percentile = 50;
@@ -62,10 +62,10 @@ class PeerComparisonService
                 return "- {$name}: User {$userScores[$code]}% | Dept Avg {$deptAvgScores[$code]}%";
             })->implode("\n");
 
-            $peerCount = $peers->pluck('latestAssessmentResponse')->filter()->count();
+            $peerCount = $peers->pluck('latestEndorsedAssessmentResponse')->filter()->count();
             $userContext = $this->buildUserContext($user);
 
-            $avgDeptDsri = $peers->pluck('latestAssessmentResponse')->filter()->avg('dsri');
+            $avgDeptDsri = $peers->pluck('latestEndorsedAssessmentResponse')->filter()->avg('dsri');
             $avgDeptDsriStr = $avgDeptDsri ? round($avgDeptDsri, 1) : 'N/A';
 
             $prompt = <<<PROMPT

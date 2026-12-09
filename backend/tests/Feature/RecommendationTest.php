@@ -135,26 +135,35 @@ class RecommendationTest extends TestCase
         ]);
     }
 
-    public function test_pending_assessment_drives_recommendations_but_issues_no_certificate(): void
+    public function test_recommendations_wait_for_hod_endorsement(): void
     {
         Http::fake();
+        Redis::shouldReceive('publish')->andReturn(0);
+        $hod = User::factory()->createOne();
+        $this->staffUser->update(['hod_id' => $hod->id]);
         $this->weakInC1WithCourses(1, 'pending');
+        $pending = $this->staffUser->assessmentResponses()->firstOrFail();
         $courseId = Course::firstOrFail()->id;
 
+        // Pending: no personalised recommendations, and the page is told why
         $this->actingAs($this->staffUser)->getJson('/api/courses/recommended')
             ->assertOk()
+            ->assertJsonPath('has_assessment', false)
+            ->assertJsonPath('pending_endorsement', true);
+        $breakdown = $this->actingAs($this->staffUser)->getJson("/api/courses/{$courseId}")->json('competency_breakdown');
+        $this->assertEquals(0, $breakdown[0]['user_score']);
+        $this->assertDatabaseCount('certificates', 0);
+
+        // Endorsed: recommendations (and the course page) use the verified result right away
+        $this->actingAs($hod)->postJson("/api/endorsements/{$pending->id}/endorse")->assertOk();
+        // fresh(): a real request loads the user anew instead of reusing relations loaded above
+        $this->actingAs($this->staffUser->fresh())->getJson('/api/courses/recommended')
             ->assertJsonPath('has_assessment', true)
+            ->assertJsonPath('pending_endorsement', false)
             ->assertJsonPath('weak_sections', ['C1'])
             ->assertJsonPath('courses.0.id', $courseId);
-
-        // The course page shows the same, not-yet-endorsed scores
-        $breakdown = $this->actingAs($this->staffUser)->getJson("/api/courses/{$courseId}")
-            ->assertOk()
-            ->json('competency_breakdown');
+        $breakdown = $this->actingAs($this->staffUser->fresh())->getJson("/api/courses/{$courseId}")->json('competency_breakdown');
         $this->assertEquals(10, $breakdown[0]['user_score']);
-
-        // The certificate still waits for the HOD
-        $this->assertDatabaseCount('certificates', 0);
     }
 
     private function geminiReply(string $text): array
@@ -162,7 +171,7 @@ class RecommendationTest extends TestCase
         return ['candidates' => [['content' => ['parts' => [['text' => $text]]]]]];
     }
 
-    public function test_rejected_assessment_stops_driving_recommendations(): void
+    public function test_a_newer_pending_result_does_not_replace_the_endorsed_one(): void
     {
         Http::fake();
         Redis::shouldReceive('publish')->andReturn(0);
@@ -178,14 +187,16 @@ class RecommendationTest extends TestCase
             'dsri' => 88, 'submitted_at' => now(), 'endorsement_status' => 'pending',
         ]);
 
+        // Still based on the endorsed result, with a note that a newer one is pending
         $this->actingAs($this->staffUser)->getJson('/api/courses/recommended')
-            ->assertJsonPath('weak_sections', ['C2']);
+            ->assertJsonPath('weak_sections', ['C1'])
+            ->assertJsonPath('pending_endorsement', true);
 
-        // Once the HOD rejects it, recommendations fall back to the last valid result right away
+        // Rejecting the newer one changes nothing
         $this->actingAs($hod)->postJson("/api/endorsements/{$newer->id}/reject", ['note' => 'Please retake'])->assertOk();
-        // fresh(): a real request loads the user anew instead of reusing relations loaded above
         $this->actingAs($this->staffUser->fresh())->getJson('/api/courses/recommended')
-            ->assertJsonPath('weak_sections', ['C1']);
+            ->assertJsonPath('weak_sections', ['C1'])
+            ->assertJsonPath('pending_endorsement', false);
     }
 
     public function test_course_explanations_are_fetched_once_per_course_and_cached(): void

@@ -32,11 +32,14 @@ class AiInsightController extends Controller
     {
         $user = $request->user();
         $locale = $user->locale ?? 'en';
-        $latest = $user->latestAssessmentResponse;
+        // AI insights only use HOD-endorsed results; the page says so when a newer one is pending
+        $latest = $user->latestEndorsedAssessmentResponse;
+        $pending = $user->latestAssessmentResponse?->endorsement_status === 'pending';
 
         if (!$latest) {
             return response()->json([
                 'has_assessment' => false,
+                'pending_endorsement' => $pending,
                 'recommendations' => null,
                 'skill_gaps' => null,
             ]);
@@ -47,6 +50,7 @@ class AiInsightController extends Controller
 
         return response()->json([
             'has_assessment' => true,
+            'pending_endorsement' => $pending,
             'recommendations' => $recommendations,
             'skill_gaps' => $skillGaps,
             'dsri' => $latest->dsri,
@@ -107,7 +111,7 @@ class AiInsightController extends Controller
         $locale = $user->locale ?? 'en';
 
         $result = $this->learningPath->generate($user, $locale);
-        $result['has_assessment'] = $result['has_assessment'] ?? ($user->latestAssessmentResponse !== null);
+        $result['has_assessment'] = $result['has_assessment'] ?? ($user->latestEndorsedAssessmentResponse !== null);
 
         return response()->json($result);
     }
@@ -117,7 +121,7 @@ class AiInsightController extends Controller
         $user = $request->user();
         $locale = $user->locale ?? 'en';
 
-        if (!$user->latestAssessmentResponse) {
+        if (!$user->latestEndorsedAssessmentResponse) {
             return response()->json([
                 'has_assessment' => false,
                 'comparison' => null,
@@ -126,11 +130,11 @@ class AiInsightController extends Controller
 
         $peers = User::where('working_field', $user->working_field)
             ->where('id', '!=', $user->id)
-            ->with('latestAssessmentResponse')
+            ->with('latestEndorsedAssessmentResponse')
             ->get();
 
         $comparison = $this->peerComparison->compare($user, $peers, $locale);
-        $assessedCount = $peers->pluck('latestAssessmentResponse')->filter()->count();
+        $assessedCount = $peers->pluck('latestEndorsedAssessmentResponse')->filter()->count();
 
         return response()->json([
             'has_assessment' => true,
@@ -158,7 +162,7 @@ class AiInsightController extends Controller
         $locale = $user->locale ?? 'en';
 
         $result = $this->actionPlan->generate($user, $locale);
-        $result['has_assessment'] = $result['has_assessment'] ?? ($user->latestAssessmentResponse !== null);
+        $result['has_assessment'] = $result['has_assessment'] ?? ($user->latestEndorsedAssessmentResponse !== null);
 
         return response()->json($result);
     }

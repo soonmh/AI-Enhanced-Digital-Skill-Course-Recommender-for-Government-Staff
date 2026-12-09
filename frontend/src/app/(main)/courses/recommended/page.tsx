@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   TrendingUp,
   BarChart3,
+  Clock,
 } from "lucide-react";
 
 const SORT_OPTIONS = [
@@ -36,7 +37,7 @@ const GRADIENTS = [
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export default function RecommendedCoursesPage() {
   const { t } = useTranslation();
-  const { courses, hasAssessment, weakSections, recommendationMethod, totalPeers, isLoading } = useRecommendedCourses();
+  const { courses, hasAssessment, pendingEndorsement, weakSections, recommendationMethod, totalPeers, isLoading } = useRecommendedCourses();
   const [sortBy, setSortBy] = useState("match");
   const [competencyFilter, setCompetencyFilter] = useState("");
 
@@ -103,13 +104,34 @@ export default function RecommendedCoursesPage() {
             <p className="text-muted-foreground text-lg">
               {hasAssessment
                 ? t("courses.recommendedDescriptionWithAssessment")
-                : t("courses.recommendedDescriptionNoAssessment")}
+                : pendingEndorsement
+                  ? t("courses.recommendedDescriptionAwaitingEndorsement")
+                  : t("courses.recommendedDescriptionNoAssessment")}
             </p>
           </div>
         </div>
 
+        {/* Recommendations only use HOD-endorsed results */}
+        {!hasAssessment && pendingEndorsement && (
+          <Card className="border-0 shadow-md bg-amber-500/10">
+            <CardContent className="p-8 text-center">
+              <div className="w-16 h-16 bg-amber-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <Clock className="w-8 h-8 text-amber-600 dark:text-amber-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-foreground mb-2">{t("courses.awaitingEndorsementTitle")}</h3>
+              <p className="text-muted-foreground max-w-md mx-auto">{t("courses.awaitingEndorsementDescription")}</p>
+            </CardContent>
+          </Card>
+        )}
+        {hasAssessment && pendingEndorsement && (
+          <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-500/10 text-sm text-amber-700 dark:text-amber-400">
+            <Clock className="w-4 h-4 shrink-0" />
+            {t("courses.basedOnLastEndorsed")}
+          </div>
+        )}
+
         {/* No Assessment - Prompt to take assessment */}
-        {!hasAssessment && (
+        {!hasAssessment && !pendingEndorsement && (
           <Card className="border-0 shadow-md bg-linear-to-br from-violet-50 to-indigo-50 dark:from-violet-900/30 dark:to-indigo-900/30">
             <CardContent className="p-8 text-center">
               <div className="w-16 h-16 bg-violet-100 dark:bg-violet-900/40 rounded-2xl flex items-center justify-center mx-auto mb-4">

@@ -83,7 +83,7 @@ class ContentBasedRecommendationService
      */
     public function getRecommendations(User $user, int $limit = 20): Collection
     {
-        $response = $user->latestValidAssessmentResponse;
+        $response = $user->latestEndorsedAssessmentResponse;
 
         if (!$response) {
             return collect();

@@ -2,12 +2,13 @@
 
 namespace App\Listeners;
 
-use App\Events\AssessmentSubmitted;
+use App\Events\AssessmentEndorsed;
 use App\Jobs\PrewarmAiInsights;
 
 class GenerateAiInsights
 {
-    public function handle(AssessmentSubmitted $event): void
+    // AI insights only use HOD-endorsed results, so there's nothing to prepare before endorsement
+    public function handle(AssessmentEndorsed $event): void
     {
         $locale = $event->response->user->locale ?? 'en';
 

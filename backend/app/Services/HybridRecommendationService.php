@@ -28,18 +28,19 @@ class HybridRecommendationService
     {
         $abGroup = $this->getAbGroup($user);
 
+        // Recommendations only use HOD-endorsed results; tell the page when a newer one is still pending
+        $pending = ['pending_endorsement' => $user->latestAssessmentResponse?->endorsement_status === 'pending'];
+
         // A/B test: control group uses old algorithm
         if ($abGroup === 'control') {
-            return $this->getLegacyRecommendations($user, $locale, $limit);
+            return $this->getLegacyRecommendations($user, $locale, $limit) + $pending;
         }
 
-        // Personal recommendations use the latest submitted assessment straight away (unless the HOD
-        // rejected it); only certificates and org-wide reports wait for HOD endorsement
-        $response = $user->latestValidAssessmentResponse;
+        $response = $user->latestEndorsedAssessmentResponse;
 
-        // No assessment: fall back to popularity
+        // No endorsed assessment: fall back to popularity
         if (!$response) {
-            return $this->getPopularityRecommendations($user, $locale, $limit);
+            return $this->getPopularityRecommendations($user, $locale, $limit) + $pending;
         }
 
         $cacheKey = "hybrid_recommendations:{$user->id}";
@@ -166,7 +167,7 @@ class HybridRecommendationService
         }
         unset($result['explanation_requests']);
 
-        return $result;
+        return $result + $pending;
     }
 
     /**
@@ -262,7 +263,7 @@ class HybridRecommendationService
         array $matchedComps,
         Collection $similarUsers
     ): array {
-        $response = $user->latestValidAssessmentResponse;
+        $response = $user->latestEndorsedAssessmentResponse;
 
         return [
             'user_role' => $user->roles->first()?->name ?? 'Staff',
@@ -335,7 +336,7 @@ class HybridRecommendationService
      */
     private function getLegacyRecommendations(User $user, string $locale, int $limit): array
     {
-        $latestResponse = $user->latestValidAssessmentResponse;
+        $latestResponse = $user->latestEndorsedAssessmentResponse;
         $enrolledIds = $user->userCourses()->pluck('course_id')->toArray();
 
         $baseQuery = Course::whereNotIn('id', $enrolledIds)

@@ -111,7 +111,7 @@ A full-stack web-based **Digital Skills Readiness Assessment (DSRA)** platform d
 - Server-side rendering via Puppeteer
 
 ### HOD Endorsement & Verification
-- **Assessment endorsement** — a staff member's submitted DSRI result stays *Pending HOD Endorsement* until their Head of Department (their `hod_id` relationship) reviews it. The staff member sees their scores and personalised course recommendations straight away, but only endorsed results feed certificates and org-wide reports
+- **Assessment endorsement** — a staff member's submitted DSRI result stays *Pending HOD Endorsement* until their Head of Department (their `hod_id` relationship) reviews it. The staff member sees their scores straight away, but only endorsed results feed course recommendations, AI insights, certificates and org-wide reports
 - **Course-completion endorsement** — reaching 100% on a course requires uploading proof (certificate/screenshot); the HOD then endorses or rejects it. Completion only counts once endorsed
 - **Endorse / Reject with feedback** — the HOD approves, or rejects with a required note; the staff member is notified in real time and prompted to retake/re-upload
 - **Endorsement history** — a HOD sees a combined, chronological log of every assessment and course-completion decision they've made
@@ -417,7 +417,7 @@ php artisan serve
 
 The API runs at `http://localhost:8000`.
 
-**Queue worker (recommended):** after each assessment submission, a queued job pre-generates the user's AI insights so the AI Insights page opens instantly. With `QUEUE_CONNECTION=database`, queued jobs only run while a worker is running:
+**Queue worker (recommended):** after each HOD endorsement, a queued job pre-generates the user's AI insights so the AI Insights page opens instantly. With `QUEUE_CONNECTION=database`, queued jobs only run while a worker is running:
 
 ```bash
 cd backend
@@ -895,7 +895,7 @@ The system integrates with **Google Gemini 3.1 Flash Lite** for seven AI-powered
 
 | Feature | Trigger | Output |
 |---------|---------|--------|
-| **Personalized Insights** | Assessment submitted | Narrative analysis of strengths and weaknesses |
+| **Personalized Insights** | Assessment endorsed by HOD | Narrative analysis of strengths and weaknesses |
 | **Course Explanations** | Recommendation page loaded | Personalized explanation referencing scores and peer data |
 | **Department Analysis** | Manager views reports | Department-wide skill gap narrative |
 | **Skill Gap Prediction** | Historical data available | Predicted future skill development needs |
@@ -936,9 +936,9 @@ staff member's **Head of Department** (the `hod_id` relationship) before they
 count for training/development decisions.
 
 **Assessment endorsement**
-- On submit, a full assessment starts as `pending`. Its owner sees it immediately (badged *Pending HOD Endorsement*) and it drives their course recommendations and AI insights straight away, but it is **excluded** from certificate issuance and org-wide reports until endorsed.
+- On submit, a full assessment starts as `pending`. Its owner sees the scores immediately (badged *Pending HOD Endorsement*), but it is **excluded** from course recommendations, AI insights, certificate issuance and org-wide reports until endorsed. Meanwhile the Recommended Courses and AI Insights pages say the result is awaiting endorsement, and keep using the last endorsed result if there is one.
 - The certificate is issued on the `AssessmentEndorsed` event (not on submit), so a certificate always corresponds to a verified result.
-- The HOD endorses, or rejects with a required note; the staff member is notified and can retake. A rejected result stops driving their recommendations, which fall back to their previous valid (pending or endorsed) result.
+- The HOD endorses, or rejects with a required note; the staff member is notified and can retake.
 
 **Course-completion endorsement**
 - Dragging progress to 100% no longer auto-completes. The user uploads proof (image/PDF) and the enrollment enters `pending_endorsement`.

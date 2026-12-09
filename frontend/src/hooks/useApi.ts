@@ -104,6 +104,7 @@ export function useRecommendedCourses() {
   return {
     courses: data?.courses ?? data,
     hasAssessment: data?.has_assessment ?? false,
+    pendingEndorsement: data?.pending_endorsement ?? false,
     weakSections: data?.weak_sections ?? [],
     recommendationMethod: data?.recommendation_method ?? "popularity",
     contentWeight: data?.content_weight ?? 1.0,

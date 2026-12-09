@@ -53,7 +53,7 @@ class PrewarmAiInsights implements ShouldQueue
 
             $peers = User::where('working_field', $user->working_field)
                 ->where('id', '!=', $user->id)
-                ->with('latestAssessmentResponse')
+                ->with('latestEndorsedAssessmentResponse')
                 ->get();
             $peerComparison->compare($user, $peers, $this->locale);
 

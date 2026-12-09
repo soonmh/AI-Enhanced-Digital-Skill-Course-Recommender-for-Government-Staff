@@ -15,7 +15,7 @@ class LearningPathService
 
     public function generate(User $user, string $locale = 'en'): array
     {
-        $latest = $user->latestAssessmentResponse;
+        $latest = $user->latestEndorsedAssessmentResponse;
 
         if (!$latest) {
             return [

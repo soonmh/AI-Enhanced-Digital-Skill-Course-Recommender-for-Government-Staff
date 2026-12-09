@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Events\AssessmentSubmitted;
 use App\Models\Assessment;
 use App\Models\Certificate;
 use App\Models\Course;
@@ -25,6 +26,18 @@ class EndorsementTest extends TestCase
 
         $this->hod = User::factory()->create();
         $this->staff = User::factory()->create(['hod_id' => $this->hod->id]);
+    }
+
+    public function test_each_submission_notifies_the_hod_once(): void
+    {
+        $response = $this->staff->assessmentResponses()->create([
+            'assessment_id' => Assessment::create(['title' => 'DSRA', 'description' => 'Test'])->id,
+            'dsri' => 60, 'submitted_at' => now(),
+        ]);
+
+        AssessmentSubmitted::dispatch($response);
+
+        $this->assertSame(1, $this->hod->notifications()->count());
     }
 
     public function test_an_assessment_can_only_be_reviewed_once(): void

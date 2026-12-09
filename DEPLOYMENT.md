@@ -9,7 +9,7 @@ How to put the system online for testers on a cloud platform. Railway and Render
 | PostgreSQL | Managed database add-on | |
 | Redis | Managed Redis add-on | Required: cache, sessions and the online-users list |
 | Backend (Laravel) | Serve `backend/public` with php-fpm (nginx) or FrankenPHP | **Don't use `php artisan serve`**: it handles one request at a time, so testers would queue behind each other's AI calls. Railway's builder serves Laravel properly by default. |
-| Queue worker | `php artisan queue:work --tries=1` | Same code and env as the backend. Pre-generates AI insights after each assessment. |
+| Queue worker | `php artisan queue:work --tries=1` | Same code and env as the backend. Pre-generates AI insights after each HOD endorsement. |
 | Frontend (Next.js) | `npm ci && npm run build`, then `npm start` | `next start` listens on `$PORT` |
 | Scheduler (optional) | `php artisan schedule:work` | Nightly `recommendations:precompute`; you can run it by hand instead |
 | Real-time server | Not needed | Notifications still arrive through the 30-second polling |

@@ -484,6 +484,9 @@ function ReadinessSection() {
 
 export default function AiInsightsPage() {
   const { t } = useTranslation();
+  // AI insights only use HOD-endorsed results (same request as the personal insights section)
+  const { insights } = useAiInsights();
+  const awaitingFirstEndorsement = insights?.pending_endorsement && !insights?.has_assessment;
 
   return (
     <div className="min-h-screen bg-background">
@@ -496,15 +499,33 @@ export default function AiInsightsPage() {
           <p className="text-muted-foreground mt-1">{t("ai.pageDescription")}</p>
         </div>
 
-        <div className="space-y-8">
-          <PersonalInsightsSection />
-          <ActionPlanSection />
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <LearningPathSection />
-            <PeerComparisonSection />
+        {awaitingFirstEndorsement ? (
+          <Card className="border-0 shadow-md bg-amber-500/10">
+            <CardContent className="p-8 text-center">
+              <div className="w-16 h-16 bg-amber-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <Clock className="w-8 h-8 text-amber-600 dark:text-amber-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-foreground mb-2">{t("ai.awaitingEndorsementTitle")}</h3>
+              <p className="text-muted-foreground max-w-md mx-auto">{t("ai.awaitingEndorsementDescription")}</p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-8">
+            {insights?.pending_endorsement && (
+              <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-500/10 text-sm text-amber-700 dark:text-amber-400">
+                <Clock className="w-4 h-4 shrink-0" />
+                {t("ai.basedOnLastEndorsed")}
+              </div>
+            )}
+            <PersonalInsightsSection />
+            <ActionPlanSection />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <LearningPathSection />
+              <PeerComparisonSection />
+            </div>
+            <ReadinessSection />
           </div>
-          <ReadinessSection />
-        </div>
+        )}
       </div>
     </div>
   );
