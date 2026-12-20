@@ -135,7 +135,7 @@ export default function AdminUsersPage() {
   const handleAdd = async () => {
     setSaving(true);
     try {
-      await createUser(form);
+      await createUser({ role: "Staff", ...form });
       toast.success("User created successfully");
       setShowAdd(false);
       setForm({});
